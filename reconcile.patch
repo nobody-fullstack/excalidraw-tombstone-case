@@ -1,0 +1,25 @@
+﻿diff --git a/packages/excalidraw/data/reconcile.ts b/packages/excalidraw/data/reconcile.ts
+index 67a3a92..e521733 100644
+--- a/packages/excalidraw/data/reconcile.ts
++++ b/packages/excalidraw/data/reconcile.ts
+@@ -22,16 +22,20 @@ export type RemoteExcalidrawElement = OrderedExcalidrawElement &
+ 
+ export const shouldDiscardRemoteElement = (
+   localAppState: AppState,
+   local: OrderedExcalidrawElement | undefined,
+   remote: RemoteExcalidrawElement,
+ ): boolean => {
+   if (
+     local &&
++    // A remote deletion must win over a local alive copy. Otherwise a peer
++    // that has a newer local version (or is still editing the element)
++    // discards the tombstone and keeps the element alive forever.
++    !(remote.isDeleted && !local.isDeleted) &&
+     // local element is being edited. (Not a text in its editor: the editor
+     // holds the draft, and writes it on top of whatever the scene has by
+     // then, so the newest write wins on every client. Discarded, a remote
+     // copy isn't sent again, and the clients end up on different texts.)
+     (local.id === localAppState.resizingElement?.id ||
+       local.id === localAppState.newElement?.id ||
+       // local element is newer
+       local.version > remote.version ||
